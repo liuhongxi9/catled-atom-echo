@@ -36,6 +36,9 @@ external_components:
 logger:
 api:
 
+# 提供可用堆内存等调试传感器
+debug:
+
 ota:
   - platform: esphome
     id: ota_esphome
@@ -78,6 +81,59 @@ sensor:
       name: Sound RMS
     peak:
       name: Sound Peak
+
+  - platform: uptime
+    name: Uptime
+
+  - platform: debug
+    free:
+      name: Free Heap
+
+# 人声 300–3400Hz 带通电平（catled_audio 自定义组件）
+catled_audio:
+  microphone: echo_mic
+  measurement_duration: 200ms
+  voice_db:
+    name: Voice dB
+  voice_norm:
+    id: voice_norm
+    name: Voice Norm
+
+# 核心控制 + 监控（catled_core 自定义组件）
+catled_core:
+  strip1: strip_1
+  strip2: strip_b
+  touch1: touch1
+  touch2: touch2
+  hall1: hall1
+  hall2: hall2
+  voice: voice_norm
+  scene:
+    name: Scene
+  playing:
+    name: Playing
+  target_brightness:
+    name: Target Brightness
+  smoothed_brightness:
+    name: Smoothed Brightness
+  wifi_clients:
+    name: Wifi Clients
+  touch1_count:
+    name: Touch1 Count
+  touch2_count:
+    name: Touch2 Count
+  hall1_count:
+    name: Hall1 Count
+  hall2_count:
+    name: Hall2 Count
+  touch1_age:
+    name: Touch1 Age
+  touch2_age:
+    name: Touch2 Age
+  hall1_age:
+    name: Hall1 Age
+  hall2_age:
+    name: Hall2 Age
 
 globals:
   - id: hall_lock
@@ -136,6 +192,7 @@ binary_sensor:
       number: GPIO22
       mode:
         input: true
+    id: touch1
     name: Touch 1
     filters:
       - delayed_on_off: 50ms
@@ -146,6 +203,7 @@ binary_sensor:
       number: GPIO19
       mode:
         input: true
+    id: touch2
     name: Touch 2
     filters:
       - delayed_on_off: 50ms
@@ -158,6 +216,7 @@ binary_sensor:
         input: true
         pullup: true
       inverted: true
+    id: hall1
     name: Hall 1
     filters:
       - delayed_on_off: 50ms
@@ -170,6 +229,7 @@ binary_sensor:
         input: true
         pullup: true
       inverted: true
+    id: hall2
     name: Hall 2
     filters:
       - delayed_on_off: 50ms
