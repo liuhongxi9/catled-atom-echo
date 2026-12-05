@@ -1,0 +1,240 @@
+substitutions:
+  name: m5stack-atom-echo
+  friendly_name: M5Stack Atom Echo
+
+esphome:
+  name: ${name}
+  name_add_mac_suffix: true
+  friendly_name: ${friendly_name}
+  min_version: 2025.5.0
+  on_boot:
+    priority: 500  # 灯带组件初始化之后再执行（800 会因过早调用而崩溃）
+    then:
+      - light.turn_on:
+          id: strip_1
+          brightness: 100%
+          effect: rainbow
+      - light.turn_on:
+          id: strip_b
+          brightness: 100%
+          effect: rainbow
+      # 板载状态灯：每秒闪一次，表示设备已开机
+      - light.turn_on:
+          id: status_led
+          effect: heartbeat
+
+esp32:
+  board: m5stack-atom
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+
+# 本地自定义组件（components/ 目录）
+external_components:
+  - source: components
+
+logger:
+api:
+
+ota:
+  - platform: esphome
+    id: ota_esphome
+
+wifi:
+  ap:
+    ssid: catled2
+    password: catled123
+    manual_ip:
+      static_ip: 192.168.5.1
+      gateway: 192.168.5.1
+      subnet: 255.255.255.0
+
+web_server:
+  version: 2
+  port: 80
+
+# 自定义分段控制页面（http://192.168.5.1）
+catled_web:
+
+# 板载 PDM 麦克风：G33 = 时钟，G23 = 数据 → 声音大小检测
+i2s_audio:
+  - id: i2s_bus
+    i2s_lrclk_pin: GPIO33
+
+microphone:
+  - platform: i2s_audio
+    id: echo_mic
+    i2s_din_pin: GPIO23
+    adc_type: external
+    pdm: true
+    sample_rate: 16000
+
+sensor:
+  - platform: sound_level
+    microphone: echo_mic
+    passive: false
+    measurement_duration: 200ms
+    rms:
+      name: Sound RMS
+    peak:
+      name: Sound Peak
+
+globals:
+  - id: hall_lock
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+button:
+  - platform: factory_reset
+    id: factory_reset_btn
+    name: Factory reset
+
+script:
+  # 按板载按键：有任一条没亮 -> 全部打开；两条全亮 -> 全部关闭
+  - id: hall_toggle_all
+    mode: queued
+    then:
+      - if:
+          condition:
+            lambda: 'return id(hall_lock);'
+          then:
+            - logger.log: "HALL: ignored (cooldown)"
+          else:
+            - lambda: 'id(hall_lock) = true;'
+            - if:
+                condition:
+                  and:
+                    - light.is_on: strip_1
+                    - light.is_on: strip_b
+                then:
+                  - logger.log: "HALL: all ON -> turn all OFF"
+                  - light.turn_off: strip_1
+                  - light.turn_off: strip_b
+                else:
+                  - logger.log: "HALL: turn all ON"
+                  - light.turn_on: strip_1
+                  - light.turn_on: strip_b
+            - delay: 1.5s
+            - lambda: 'id(hall_lock) = false;'
+
+binary_sensor:
+  # 板载按键 G39：有任一条没亮则全开，两条全亮则全关
+  - platform: gpio
+    pin:
+      number: GPIO39
+      inverted: true
+    name: Button
+    filters:
+      - delayed_on_off: 50ms
+    on_press:
+      - script.execute: hall_toggle_all
+
+  # 触摸 1（G22，TTP223 推挽输出，高电平有效）
+  - platform: gpio
+    pin:
+      number: GPIO22
+      mode:
+        input: true
+    name: Touch 1
+    filters:
+      - delayed_on_off: 50ms
+
+  # 触摸 2（G19）
+  - platform: gpio
+    pin:
+      number: GPIO19
+      mode:
+        input: true
+    name: Touch 2
+    filters:
+      - delayed_on_off: 50ms
+
+  # 霍尔 1（G21，开漏输出 + 内部上拉，磁铁靠近 = ON）
+  - platform: gpio
+    pin:
+      number: GPIO21
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    name: Hall 1
+    filters:
+      - delayed_on_off: 50ms
+
+  # 霍尔 2（G25，开漏输出 + 内部上拉，磁铁靠近 = ON）
+  - platform: gpio
+    pin:
+      number: GPIO25
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    name: Hall 2
+    filters:
+      - delayed_on_off: 50ms
+
+light:
+  # 灯带 1（Grove 口黄线 G26 = DIN），15 颗，整条一段
+  - platform: esp32_rmt_led_strip
+    id: strip_1
+    name: Strip 1
+    pin: GPIO26
+    chipset: WS2812
+    rgb_order: GRB
+    num_leds: 15
+    is_rgbw: false
+    rmt_symbols: 128
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+    effects: &strip_effects
+      - addressable_rainbow:
+          name: rainbow
+          speed: 10
+          width: 50
+      - addressable_twinkle:
+          name: twinkle
+          twinkle_probability: 15%
+          progress_interval: 8ms
+      - addressable_scan:
+          name: scan
+          move_interval: 60ms
+
+  # 灯带 2（Grove 口白线 G32 = DIN），15 颗，整条一段
+  - platform: esp32_rmt_led_strip
+    id: strip_b
+    name: Strip B
+    pin: GPIO32
+    chipset: WS2812
+    rgb_order: GRB
+    num_leds: 15
+    is_rgbw: false
+    rmt_symbols: 128
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+    effects: *strip_effects
+
+  # 板载状态灯（G27，1 颗 SK6812），只用于指示开机
+  - platform: esp32_rmt_led_strip
+    id: status_led
+    name: Status LED
+    pin: GPIO27
+    chipset: SK6812
+    rgb_order: GRB
+    num_leds: 1
+    is_rgbw: false
+    rmt_symbols: 128
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+    effects:
+      # 绿色亮 0.5 秒、灭 0.5 秒，即每秒闪一次
+      - strobe:
+          name: heartbeat
+          colors:
+            - state: true
+              red: 0%
+              green: 100%
+              blue: 0%
+              duration: 500ms
+            - state: false
+              duration: 500ms

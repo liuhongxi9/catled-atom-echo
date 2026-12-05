@@ -1,0 +1,14 @@
+# Gitignore settings for ESPHome
+/.esphome/
+/secrets.yaml
+
+# Python / build caches
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Local editor / session state
+.trae/
+.catled-mock/
