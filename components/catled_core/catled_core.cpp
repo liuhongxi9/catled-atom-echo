@@ -106,7 +106,8 @@ void CatledCoreComponent::heartbeat(uint32_t now) {
   float up = (now - boot_ms_) / 1000.0f;
   bool s1 = strip1_ && strip1_->current_values.is_on();
   bool s2 = strip2_ && strip2_->current_values.is_on();
-  ESP_LOGI(TAG,
+  // 心跳降为 DEBUG：生产（logger=INFO）不刷屏，需要时把 logger level 调 DEBUG 即可见
+  ESP_LOGD(TAG,
            "[STAT] up=%.1fs scene=%s s1=%d s2=%d bri=%.2f t1=%d(%u,%.0fs) t2=%d(%u,%.0fs) "
            "h1=%d(%u,%.0fs) h2=%d(%u,%.0fs) playing=%d seq=%u",
            up, scene_name(scene_), s1, s2, smoothed_bri_,

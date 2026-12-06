@@ -12,11 +12,11 @@ esphome:
     then:
       - light.turn_on:
           id: strip_1
-          brightness: 100%
+          brightness: 20%   # 与 catled_core BRI_FLOOR 保底一致，避免开机满亮尖峰
           effect: rainbow
       - light.turn_on:
           id: strip_b
-          brightness: 100%
+          brightness: 20%   # 与 catled_core BRI_FLOOR 保底一致，避免开机满亮尖峰
           effect: rainbow
       # 板载状态灯：每秒闪一次，表示设备已开机
       - light.turn_on:
@@ -34,6 +34,7 @@ external_components:
   - source: components
 
 logger:
+  level: INFO   # 过滤框架 DEBUG 噪声；要看心跳/调试时改回 DEBUG
 api:
 
 # 提供可用堆内存等调试传感器
@@ -241,9 +242,8 @@ light:
     name: Strip 1
     pin: GPIO26
     chipset: WS2812
-    rgb_order: GRB
+    channel_colors: GRB
     num_leds: 15
-    is_rgbw: false
     rmt_symbols: 128
     restore_mode: ALWAYS_OFF
     default_transition_length: 0s
@@ -266,9 +266,8 @@ light:
     name: Strip B
     pin: GPIO32
     chipset: WS2812
-    rgb_order: GRB
+    channel_colors: GRB
     num_leds: 15
-    is_rgbw: false
     rmt_symbols: 128
     restore_mode: ALWAYS_OFF
     default_transition_length: 0s
@@ -280,9 +279,8 @@ light:
     name: Status LED
     pin: GPIO27
     chipset: SK6812
-    rgb_order: GRB
+    channel_colors: GRB
     num_leds: 1
-    is_rgbw: false
     rmt_symbols: 128
     restore_mode: ALWAYS_OFF
     default_transition_length: 0s
