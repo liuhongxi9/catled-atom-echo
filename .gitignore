@@ -12,3 +12,6 @@ __pycache__/
 # Local editor / session state
 .trae/
 .catled-mock/
+
+# Portable package: commit the .zip snapshot only, not the expanded working dir
+/catled-atom-echo-portable/
